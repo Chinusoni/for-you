@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>For You</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+
+    <style>
+        /* =========================================================
+           RESET & BASE
+           ========================================================= */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Playfair Display', serif;
+            color: #fff4ec;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* =========================================================
+           BACKGROUND SCENE
+           ========================================================= */
+        #scene {
+            position: fixed;
+            inset: 0;
+            z-index: -4;
+            background-image: url('background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        #scene-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            background: linear-gradient(180deg,
+                    rgba(10, 4, 10, 0.35) 0%,
+                    rgba(10, 4, 10, 0.15) 35%,
+                    rgba(10, 4, 10, 0.55) 100%);
+        }
+
+        /* twinkling stars */
+        .star {
+            position: fixed;
+            border-radius: 50%;
+            background: #fff;
+            z-index: -2;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%,
+            100% {
+                opacity: 0.2;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* golden bokeh / fairy-light dots */
+        .bokeh {
+            position: fixed;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 225, 160, 0.9), rgba(255, 180, 120, 0.05) 70%);
+            z-index: -1;
+            filter: blur(1px);
+            animation: drift linear infinite;
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translateY(0) translateX(0);
+                opacity: 0.7;
+            }
+            50% {
+                transform: translateY(-30px) translateX(12px);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-70px) translateX(-8px);
+                opacity: 0;
+            }
+        }
+
+        /* drifting hearts / music notes */
+        .drift-emoji {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.55;
+            animation: driftEmoji linear infinite;
+            user-select: none;
+        }
+
+        @keyframes driftEmoji {
+            0% {
+                transform: translateY(0) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-50px) rotate(10deg);
+            }
+            100% {
+                transform: translateY(-110px) rotate(-8deg);
+                opacity: 0;
+            }
+        }
+
+        /* =========================================================
+           ENVELOPE GATE — landing screen (tap letter to open)
+           ========================================================= */
+        #envelopeGate {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #3a1420 0%, #170810 75%, #0c0509 100%);
+            transition: opacity 0.9s ease;
+        }
+
+        #envelopeGate.gate-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .envelope-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .envelope {
+            position: relative;
+            width: 230px;
+            height: 230px;
+            cursor: pointer;
+        }
+
+        .envelope-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 5;
+            pointer-events: none;
+            filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+            transition: transform 0.6s ease, opacity 0.5s ease;
+        }
+
+        .letter {
+            position: absolute;
+            left: 50%;
+            top: 47%;
+            width: 54%;
+            height: 44%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+        }
+
+        /* elegant ivory card with a gold foil edge and a wax-seal heart */
+        .letter-paper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 14px 12px;
+            border-radius: 3px;
+            background: #fdf6ea;
+            box-shadow:
+                0 0 0 1px #cda15a,
+                0 0 0 4px #fdf6ea,
+                0 0 0 5px #cda15a,
+                0 8px 20px rgba(0, 0, 0, 0.32);
+        }
+
+        .letter-paper::before {
+            content: '';
+            position: absolute;
+            inset: 9px;
+            border: 1px solid rgba(205, 161, 90, 0.55);
+            pointer-events: none;
+        }
+
+        .letter-heart {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: #fbe9d8;
+            background: radial-gradient(circle at 35% 28%, #b3452a, #7a2412 72%);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 8px;
+            animation: heartPulse 1.4s ease-in-out infinite;
+        }
+
+        .letter p {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: #6b4a23;
+            line-height: 1.3;
+        }
+
+        .envelope.open .envelope-img {
+            transform: translateY(4%) scale(0.96) rotate(1.5deg);
+            opacity: 0.92;
+        }
+
+        .envelope.open .letter {
+            transform: translate(-50%, -50%) translateY(-230%);
+        }
+
+        .tap-hint {
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.1rem;
+            color: #ffe9c7;
+            text-shadow: 0 0 12px rgba(255, 190, 120, 0.5);
+            animation: heartPulse 1.6s ease-in-out infinite;
+        }
+
+        /* =========================================================
+           MAIN CONTENT — hidden until envelope opens
+           ========================================================= */
+        #mainContent {
+            opacity: 0;
+            transform: scale(0.96);
+            transition: opacity 1.1s ease, transform 1.1s ease;
+        }
+
+        #mainContent.revealed {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #musicToggle {
+            opacity: 0;
+            transform: scale(0.7);
+            transition: opacity 0.8s ease, transform 0.8s ease, background 0.25s ease;
+        }
+
+        #musicToggle.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        @media (max-width: 420px) {
+            .envelope {
+                width: 190px;
+                height: 190px;
+            }
+            .letter p {
+                font-size: 0.9rem;
+            }
+        }
+
+        /* =========================================================
+           HEADER / NAV
+           ========================================================= */
+        header {
+            position: relative;
+            z-index: 4;
+            text-align: center;
+            padding: 22px 16px 8px;
+        }
+
+        .brand {
+            font-size: clamp(1.1rem, 3vw, 1.6rem);
+            letter-spacing: 1px;
+            color: #ffe9c7;
+            text-shadow: 0 0 14px rgba(255, 190, 120, 0.5);
+        }
+
+        nav {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            letter-spacing: 1.5px;
+            color: #ffd9c2;
+            text-transform: uppercase;
+        }
+
+        nav a {
+            color: inherit;
+            text-decoration: none;
+            margin: 0 6px;
+            opacity: 0.9;
+        }
+
+        nav a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        /* =========================================================
+           STAGE — holds the central frame + scattered photos
+           ========================================================= */
+        .stage {
+            position: relative;
+            z-index: 3;
+            width: min(1100px, 96vw);
+            margin: 12px auto 60px;
+            min-height: 68vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* =========================================================
+           SCATTERED FLOATING PHOTOS (polaroid style)
+           ========================================================= */
+        .photo-float {
+            position: absolute;
+            width: 120px;
+            z-index: 3;
+            background: #fffaf3;
+            padding: 8px 8px 22px;
+            border-radius: 6px;
+            box-shadow: 0 14px 30px rgba(20, 5, 20, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.4);
+            animation: floatPhoto 5s ease-in-out infinite;
+            transition: transform 0.3s ease;
+        }
+
+        .photo-float:hover {
+            transform: scale(1.04) rotate(0deg) !important;
+            z-index: 10;
+        }
+
+        .photo-float img {
+            width: 100%;
+            aspect-ratio: 1/1;
+            object-fit: cover;
+            display: block;
+            border-radius: 3px;
+        }
+
+        @keyframes floatPhoto {
+            0%,
+            100% {
+                transform: translateY(0) rotate(var(--tilt, -4deg));
+            }
+            50% {
+                transform: translateY(-16px) rotate(calc(var(--tilt, -4deg) * -1));
+            }
+        }
+
+        /* six scattered positions — desktop */
+        .pos-1 {
+            top: 6%;
+            left: 2%;
+            --tilt: -7deg;
+            animation-delay: 0s;
+        }
+        .pos-2 {
+            top: 30%;
+            left: -3%;
+            --tilt: 6deg;
+            animation-delay: 1.1s;
+        }
+        .pos-3 {
+            top: 60%;
+            left: 4%;
+            --tilt: -5deg;
+            animation-delay: 0.6s;
+        }
+        .pos-4 {
+            top: 8%;
+            right: 2%;
+            --tilt: 6deg;
+            animation-delay: 0.4s;
+        }
+        .pos-5 {
+            top: 34%;
+            right: -3%;
+            --tilt: -6deg;
+            animation-delay: 1.4s;
+        }
+        .pos-6 {
+            top: 62%;
+            right: 4%;
+            --tilt: 5deg;
+            animation-delay: 0.9s;
+        }
+
+        /* small decorative accents on photos */
+        .photo-float .accent {
+            position: absolute;
+            top: -10px;
+            right: -8px;
+            font-size: 1.1rem;
+            filter: drop-shadow(0 0 6px rgba(255, 150, 180, 0.7));
+        }
+
+        /* =========================================================
+           CENTRAL LYRICS AREA
+           ========================================================= */
+        .frame-card {
+            position: relative;
+            z-index: 4;
+            width: min(520px, 88vw);
+            padding: 20px 20px;
+            text-align: center;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            pointer-events: none;
+        }
+
+        .frame-card .song-title,
+        .frame-card .lyrics-box,
+        .frame-card .surprise {
+            pointer-events: auto;
+        }
+
+        .song-title {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: clamp(1.5rem, 4vw, 2.1rem);
+            color: #ffe9c7;
+            text-shadow: 0 0 16px rgba(255, 190, 120, 0.6), 0 2px 12px rgba(0, 0, 0, 0.7);
+            margin-bottom: 22px;
+        }
+
+        .lyrics-box {
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 6px;
+            margin-bottom: 18px;
+        }
+
+        .lyric-line {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 600;
+            font-size: clamp(1.3rem, 4.2vw, 1.9rem);
+            color: #fff4ec;
+            text-shadow: 0 0 14px rgba(255, 170, 150, 0.45), 0 2px 14px rgba(0, 0, 0, 0.75);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 1s ease, transform 1s ease;
+            line-height: 1.5;
+        }
+
+        .lyric-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            margin-left: 3px;
+            background: #fff4ec;
+            animation: blink 0.9s step-start infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* =========================================================
+           SURPRISE / FINAL MESSAGE
+           ========================================================= */
+        .surprise {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.2s ease;
+            margin-top: 10px;
+        }
+
+        .surprise.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .surprise p {
+            font-style: italic;
+            font-size: 1rem;
+            color: #ffe6de;
+            line-height: 1.7;
+            margin-bottom: 16px;
+        }
+
+        .surprise-btn {
+            background: linear-gradient(135deg, #ffb27a, #d6336c);
+            border: none;
+            color: white;
+            padding: 11px 26px;
+            border-radius: 999px;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(214, 51, 108, 0.4);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .surprise-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 10px 28px rgba(214, 51, 108, 0.55);
+        }
+
+        @keyframes heartPulse {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        /* =========================================================
+           MUSIC TOGGLE
+           ========================================================= */
+        #musicToggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 6;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 220, 180, 0.5);
+            background: rgba(30, 12, 20, 0.6);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #ffe9c7;
+            font-size: 1.2rem;
+            transition: background 0.25s ease, transform 0.2s ease;
+        }
+
+        #musicToggle:hover {
+            background: rgba(214, 51, 108, 0.35);
+            transform: scale(1.06);
+        }
+
+        /* =========================================================
+           RESPONSIVE — mobile: photos float around, lyrics centered
+           ========================================================= */
+        @media (max-width: 760px) {
+            /* stage gets taller to give photos room to float */
+            .stage {
+                min-height: 92vh;
+                padding: 10px 0 20px;
+                width: 100vw;
+                margin: 0 auto 40px;
+            }
+
+            /* photos keep absolute positioning, smaller size, scattered */
+            .photo-float {
+                position: absolute !important;
+                width: 82px;
+                padding: 5px 5px 18px;
+                animation: floatPhotoMobile 5s ease-in-out infinite;
+                box-shadow: 0 10px 24px rgba(20, 5, 20, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.3);
+            }
+
+            .photo-float .accent {
+                font-size: 0.9rem;
+                top: -8px;
+                right: -6px;
+            }
+
+            @keyframes floatPhotoMobile {
+                0%,
+                100% {
+                    transform: translateY(0) rotate(var(--tilt, -4deg)) scale(1);
+                }
+                50% {
+                    transform: translateY(-14px) rotate(calc(var(--tilt, -4deg) * -1)) scale(1.02);
+                }
+            }
+
+            /* reposition all 6 photos for mobile — spread around the screen */
+            .pos-1 {
+                top: 4%;
+                left: 3%;
+                --tilt: -8deg;
+                animation-delay: 0s;
+            }
+            .pos-2 {
+                top: 18%;
+                right: 4%;
+                --tilt: 7deg;
+                animation-delay: 0.8s;
+            }
+            .pos-3 {
+                top: 46%;
+                left: 2%;
+                --tilt: -5deg;
+                animation-delay: 1.6s;
+            }
+            .pos-4 {
+                top: 40%;
+                right: 3%;
+                --tilt: 6deg;
+                animation-delay: 0.4s;
+            }
+            .pos-5 {
+                top: 74%;
+                left: 5%;
+                --tilt: -7deg;
+                animation-delay: 1.2s;
+            }
+            .pos-6 {
+                top: 68%;
+                right: 4%;
+                --tilt: 5deg;
+                animation-delay: 2.0s;
+            }
+
+            /* frame-card stays centered with a slightly smaller width */
+            .frame-card {
+                width: min(400px, 86vw);
+                padding: 12px 12px;
+                margin: 0 auto;
+                position: relative;
+                z-index: 5;
+            }
+
+            .song-title {
+                font-size: clamp(1.2rem, 4.5vw, 1.7rem);
+                margin-bottom: 14px;
+            }
+
+            .lyrics-box {
+                min-height: 90px;
+                padding: 0 4px;
+                margin-bottom: 12px;
+            }
+
+            .lyric-line {
+                font-size: clamp(1.1rem, 4.8vw, 1.5rem);
+            }
+
+            .surprise p {
+                font-size: 0.9rem;
+            }
+
+            .surprise-btn {
+                padding: 9px 20px;
+                font-size: 0.8rem;
+            }
+
+            #musicToggle {
+                width: 44px;
+                height: 44px;
+                font-size: 1rem;
+                bottom: 14px;
+                right: 14px;
+            }
+        }
+
+        /* extra-tiny screens */
+        @media (max-width: 420px) {
+            .photo-float {
+                width: 66px;
+                padding: 4px 4px 14px;
+            }
+            .photo-float .accent {
+                font-size: 0.75rem;
+                top: -6px;
+                right: -5px;
+            }
+            .pos-1 {
+                top: 3%;
+                left: 2%;
+            }
+            .pos-2 {
+                top: 16%;
+                right: 2%;
+            }
+            .pos-3 {
+                top: 44%;
+                left: 1%;
+            }
+            .pos-4 {
+                top: 38%;
+                right: 2%;
+            }
+            .pos-5 {
+                top: 72%;
+                left: 3%;
+            }
+            .pos-6 {
+                top: 66%;
+                right: 2%;
+            }
+            .frame-card {
+                width: 92vw;
+                padding: 8px 6px;
+            }
+            .lyric-line {
+                font-size: clamp(0.95rem, 5vw, 1.2rem);
+            }
+            .song-title {
+                font-size: clamp(1rem, 4.8vw, 1.3rem);
+            }
+            .lyrics-box {
+                min-height: 70px;
+            }
+        }
+
+        /* =========================================================
+           SURPRISE MODAL (replaces browser alert)
+           ========================================================= */
+        #surpriseModal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(12, 4, 10, 0.72);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #surpriseModal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            position: relative;
+            width: min(400px, 92vw);
+            padding: 34px 26px 28px;
+            border-radius: 20px;
+            text-align: center;
+            background: linear-gradient(160deg, rgba(58, 20, 34, 0.95), rgba(24, 8, 16, 0.96));
+            border: 1px solid rgba(255, 210, 170, 0.35);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(214, 51, 108, 0.25);
+            transform: scale(0.9) translateY(12px);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #surpriseModal.open .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-heart {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            animation: heartPulse 1.4s ease-in-out infinite;
+        }
+
+        .modal-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2rem;
+            color: #ffe9c7;
+            margin-bottom: 10px;
+            text-shadow: 0 0 12px rgba(255, 190, 120, 0.45);
+        }
+
+        .modal-text {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: #ffe6de;
+            margin-bottom: 22px;
+        }
+
+        .modal-close {
+            background: linear-gradient(135deg, #ffb27a, #d6336c);
+            border: none;
+            color: #fff;
+            padding: 10px 26px;
+            border-radius: 999px;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(214, 51, 108, 0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-close:hover {
+            transform: scale(1.05);
+        }
+
+        .replay-btn {
+            display: inline-block;
+            margin-top: 12px;
+            margin-left: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 220, 180, 0.35);
+            color: #ffe9c7;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.25s ease, transform 0.2s ease;
+        }
+
+        .replay-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            transform: translateY(-2px);
+        }
+
+        .burst-heart {
+            position: fixed;
+            z-index: 1001;
+            pointer-events: none;
+            font-size: 1.3rem;
+            animation: burstUp 1.6s ease-out forwards;
+        }
+
+        @keyframes burstUp {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(0.7);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--dx, 0px), var(--dy, -140px)) scale(1.3);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============= ENVELOPE GATE ============= -->
+    <div id="envelopeGate">
+        <div class="envelope-wrap">
+            <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open envelope">
+                <div class="letter" id="letterPaper">
+                    <div class="letter-paper">
+                        <div class="letter-heart">♥</div>
+                        <p id="envelopeText">Something special<br />for you</p>
+                    </div>
+                </div>
+                <img src="envelope.png" alt="Envelope" class="envelope-img" />
+            </div>
+            <p class="tap-hint" id="tapHint">Tap the envelope to open</p>
+        </div>
+    </div>
+
+    <!-- ============= BACKGROUND SCENE (kept outside #mainContent — a
+         transform on an ancestor breaks position:fixed on descendants) ============= -->
+    <div id="scene"></div>
+    <div id="scene-overlay"></div>
+    <div id="stars"></div>
+    <div id="bokehLayer"></div>
+    <div id="emojiLayer"></div>
+
+    <!-- ============= MAIN CONTENT (revealed after envelope opens) ============= -->
+    <div id="mainContent">
+
+    <!-- ============= HEADER ============= -->
+    <header>
+        <div class="brand" id="brandText"> JUST FOR U  💍</div>
+        <nav id="navLinks">❤ &nbsp;|&nbsp; OUR STORY &nbsp;|&nbsp;  ❤</nav>
+    </header>
+
+    <!-- ============= STAGE: scattered photos + central lyrics ============= -->
+    <div class="stage" id="stage">
+
+        <!-- scattered floating photos — swap srcs as needed -->
+        <div class="photo-float pos-1"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSRbKPK-ef3C3jjG_4YaptObV0j2JiGi--iySV78f7iQ&s=10" alt="Us" /></div>
+        <div class="photo-float pos-2"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPH9Z4ra0GrCVA3AIRfNVTG0W1n7hAqaNcGPfP7hm6rA&s=10" alt="Us" /><span class="accent">💍</span></div>
+        <div class="photo-float pos-3"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRC5ySvl4bix8tcJYPwAUIDd7RIS4Xe2oChROuMIoy3rQ&s=10" alt="Us" /></div>
+        <div class="photo-float pos-4"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHvMxgk0slzWl2IOT2NYliS4gSvMogls1DTtPuY8EM2w&s=10" alt="Us" /><span class="accent">💍</span></div>
+        <div class="photo-float pos-5"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToIY0cZM9bo0_bCYq_elIfNx4QJUl0NMrduVusokn_Mw&s=10" alt="Us" /></div>
+        <div class="photo-float pos-6"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYHX5Vln3gTYG01wFA2p6oAMJsrho0cgwcfFWgndwpJQ&s=10" alt="Us" /></div>
+
+        <!-- central lyrics area -->
+        <div class="frame-card">
+            <div class="song-title" id="songTitle"> Just For U 💕</div>
+
+            <div class="lyrics-box">
+                <div class="lyric-line" id="lyricLine"></div>
+            </div>
+
+            <div class="surprise" id="surprise">
+                <p id="surpriseText">
+                    Every line above is true, and every line yet to be written is still ours to write —
+                    more than these words know how to say.
+                </p>
+                <button class="surprise-btn" id="surpriseBtn">For You, Always 💗</button>
+                <button class="replay-btn" id="replayBtn" type="button">Replay ↻</button>
+            </div>
+        </div>
+
+    </div>
+
+    </div> <!-- /#mainContent -->
+
+    <!-- ============= SURPRISE MODAL ============= -->
+    <div id="surpriseModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-heart">💗</div>
+            <h2 class="modal-title" id="modalTitle">For You, Always</h2>
+            <p class="modal-text" id="modalText">I love you more than words can ever say. Thank you for being mine. 💍</p>
+            <button class="modal-close" id="modalClose" type="button">Close ♥</button>
+        </div>
+    </div>
+
+    <!-- ============= MUSIC TOGGLE ============= -->
+    <button id="musicToggle" aria-label="Toggle music">▶</button>
+    <audio id="bgMusic" loop preload="none">
+        <source src="your-song.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script>
+        /* =============================================================
+           EASY CUSTOMIZATION — Edit everything here!
+           ============================================================= */
+        const CONFIG = {
+            pageTitle: "For You",
+            brandText: "JUST FOR U 💍",
+            navText: "❤  |  OUR STORY  |  ❤",
+            envelopeText: "Something special\nfor you",
+            songTitle: "I Love You 💗",
+
+            // Replace these 6 URLs with your own image filenames (e.g. "photo1.jpg")
+            // or image links. Put local photos in the same folder as index.html.
+            photos: [
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSRbKPK-ef3C3jjG_4YaptObV0j2JiGi--iySV78f7iQ&s=10", accent: "" },
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPH9Z4ra0GrCVA3AIRfNVTG0W1n7hAqaNcGPfP7hm6rA&s=10", accent: "💍" },
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRC5ySvl4bix8tcJYPwAUIDd7RIS4Xe2oChROuMIoy3rQ&s=10", accent: "" },
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHvMxgk0slzWl2IOT2NYliS4gSvMogls1DTtPuY8EM2w&s=10", accent: "💍" },
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToIY0cZM9bo0_bCYq_elIfNx4QJUl0NMrduVusokn_Mw&s=10", accent: "" },
+                { src: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYHX5Vln3gTYG01wFA2p6oAMJsrho0cgwcfFWgndwpJQ&s=10", accent: "" }
+            ],
+
+            lyrics: [
+                "Zara Paas Tu Aa Mere.",
+                "Dheere Se Chu Ja Mujhe.",
+                "Kho Jaaun Tere Pyaar Mein.",
+                "Baahon Mein Bhar Le Mujhe.",
+                "Ooooo Ooooo.",
+                "Tere Liye Jhoomoon Deewana Banke.",
+                "Tere Liye.",
+                "Vaada Hai Mera.",
+                "Main Hoon Tere Liye.",
+                "Hona Kabhi Tu Judaa.",
+                "Hoo Bhikari Teri Khushbuyein.",
+                "Meri Zindagi Ki Talaash Mein.",
+                "Doobe Lamhe Mere.",
+                "Har Pal Tere Ehsaas Mein.",
+            ],
+
+            surprise: {
+                text: "Every line above is true, and every line yet to be written is still ours to write — more than these words know how to say.",
+                buttonText: "For You, Always 💗",
+                popupTitle: "I Love You 💗",
+                popupMessage: "Every moment with you feels like magic. Thank you for being my favorite person in the whole world. 💍"
+            },
+
+            typewriterMode: false,
+            timing: {
+                holdDuration: 3200,
+                fadeDuration: 1000,
+                typeSpeed: 55,
+                startDelay: 900
+            }
+        };
+
+        // Apply CONFIG to page elements
+        document.title = CONFIG.pageTitle;
+        document.getElementById('brandText').textContent = CONFIG.brandText;
+        document.getElementById('navLinks').textContent = CONFIG.navText;
+        document.getElementById('songTitle').textContent = CONFIG.songTitle;
+        document.getElementById('envelopeText').innerHTML = CONFIG.envelopeText.replace(/\n/g, '<br />');
+        document.getElementById('surpriseText').textContent = CONFIG.surprise.text;
+        document.getElementById('surpriseBtn').textContent = CONFIG.surprise.buttonText;
+        document.getElementById('modalTitle').textContent = CONFIG.surprise.popupTitle;
+        document.getElementById('modalText').textContent = CONFIG.surprise.popupMessage;
+
+        const photoCards = document.querySelectorAll('.photo-float');
+        photoCards.forEach((card, idx) => {
+            const item = CONFIG.photos[idx];
+            if (!item) return;
+            const img = card.querySelector('img');
+            if (img && item.src) img.src = item.src;
+            const existingAccent = card.querySelector('.accent');
+            if (item.accent) {
+                if (existingAccent) {
+                    existingAccent.textContent = item.accent;
+                } else {
+                    const span = document.createElement('span');
+                    span.className = 'accent';
+                    span.textContent = item.accent;
+                    card.appendChild(span);
+                }
+            } else if (existingAccent) {
+                existingAccent.remove();
+            }
+        });
+
+        const LYRICS = CONFIG.lyrics;
+        const TYPEWRITER_MODE = CONFIG.typewriterMode;
+        const TIMING = CONFIG.timing;
+
+        /* =============================================================
+           STARS
+           ============================================================= */
+        function createStars(count = 20) {
+            const layer = document.getElementById('stars');
+            for (let i = 0; i < count; i++) {
+                const s = document.createElement('div');
+                s.className = 'star';
+                const size = Math.random() * 2 + 1;
+                s.style.width = size + 'px';
+                s.style.height = size + 'px';
+                s.style.left = Math.random() * 100 + 'vw';
+                s.style.top = Math.random() * 100 + 'vh';
+                s.style.animationDelay = (Math.random() * 3) + 's';
+                layer.appendChild(s);
+            }
+        }
+        createStars();
+
+        /* =============================================================
+           BOKEH / FAIRY LIGHTS
+           ============================================================= */
+        function createBokeh(count = 10) {
+            const layer = document.getElementById('bokehLayer');
+            for (let i = 0; i < count; i++) {
+                const b = document.createElement('div');
+                b.className = 'bokeh';
+                const size = Math.random() * 14 + 6;
+                b.style.width = size + 'px';
+                b.style.height = size + 'px';
+                b.style.left = Math.random() * 100 + 'vw';
+                b.style.top = Math.random() * 100 + 'vh';
+                b.style.animationDuration = (Math.random() * 8 + 6) + 's';
+                b.style.animationDelay = (Math.random() * 6) + 's';
+                layer.appendChild(b);
+            }
+        }
+        createBokeh();
+
+        /* =============================================================
+           DRIFTING HEARTS / MUSIC NOTES
+           ============================================================= */
+        function createEmojiDrift(count = 14) {
+            const layer = document.getElementById('emojiLayer');
+            const glyphs = ['♥', '♪', '✿', '💫'];
+            for (let i = 0; i < count; i++) {
+                const e = document.createElement('div');
+                e.className = 'drift-emoji';
+                e.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+                e.style.fontSize = (Math.random() * 14 + 10) + 'px';
+                e.style.left = Math.random() * 100 + 'vw';
+                e.style.top = Math.random() * 100 + 'vh';
+                e.style.color = Math.random() > 0.5 ? '#ffb6c1' : '#ffe9c7';
+                e.style.animationDuration = (Math.random() * 10 + 8) + 's';
+                e.style.animationDelay = (Math.random() * 6) + 's';
+                layer.appendChild(e);
+            }
+        }
+        createEmojiDrift();
+
+        /* =============================================================
+           LYRIC SEQUENCE — fade mode
+           ============================================================= */
+        const lyricEl = document.getElementById('lyricLine');
+        const surpriseEl = document.getElementById('surprise');
+
+        function showFadeSequence(lines, i = 0) {
+            if (i >= lines.length) {
+                setTimeout(() => surpriseEl.classList.add('show'), 600);
+                return;
+            }
+            lyricEl.textContent = lines[i];
+            lyricEl.classList.remove('visible');
+            void lyricEl.offsetWidth;
+            lyricEl.classList.add('visible');
+
+            setTimeout(() => {
+                lyricEl.classList.remove('visible');
+                setTimeout(() => showFadeSequence(lines, i + 1), TIMING.fadeDuration);
+            }, TIMING.holdDuration);
+        }
+
+        /* =============================================================
+           LYRIC SEQUENCE — typewriter mode
+           ============================================================= */
+        function showTypewriterSequence(lines, i = 0) {
+            if (i >= lines.length) {
+                setTimeout(() => surpriseEl.classList.add('show'), 600);
+                return;
+            }
+            const line = lines[i];
+            lyricEl.textContent = '';
+            lyricEl.classList.add('visible');
+
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            cursor.textContent = '\u00A0';
+
+            let charIndex = 0;
+
+            function typeChar() {
+                if (charIndex <= line.length) {
+                    lyricEl.textContent = line.slice(0, charIndex);
+                    lyricEl.appendChild(cursor);
+                    charIndex++;
+                    setTimeout(typeChar, TIMING.typeSpeed);
+                } else {
+                    setTimeout(() => {
+                        lyricEl.classList.remove('visible');
+                        setTimeout(() => showTypewriterSequence(lines, i + 1), TIMING.fadeDuration);
+                    }, TIMING.holdDuration);
+                }
+            }
+            typeChar();
+        }
+
+        function beginLyrics() {
+            if (window.__lyricsStarted) return;
+            window.__lyricsStarted = true;
+            surpriseEl.classList.remove('show');
+            TYPEWRITER_MODE ? showTypewriterSequence(LYRICS) : showFadeSequence(LYRICS);
+        }
+
+        function replayLyrics() {
+            window.__lyricsStarted = false;
+            beginLyrics();
+        }
+
+        /* =============================================================
+           MUSIC
+           ============================================================= */
+        const musicBtn = document.getElementById('musicToggle');
+        const bgMusic = document.getElementById('bgMusic');
+        let isPlaying = false;
+
+        function startMusic() {
+            bgMusic.play().then(() => {
+                isPlaying = true;
+                musicBtn.textContent = '❚❚';
+            }).catch(() => {
+                isPlaying = false;
+                musicBtn.textContent = '▶';
+            });
+        }
+
+        musicBtn.addEventListener('click', () => {
+            if (!isPlaying) {
+                startMusic();
+            } else {
+                bgMusic.pause();
+                musicBtn.textContent = '▶';
+                isPlaying = false;
+            }
+        });
+
+        /* =============================================================
+           ENVELOPE GATE — tap the letter to open, reveal the page,
+           and start the song + lyrics at the same moment
+           ============================================================= */
+        const envelopeGate = document.getElementById('envelopeGate');
+        const envelope = document.getElementById('envelope');
+        const mainContent = document.getElementById('mainContent');
+        const tapHint = document.getElementById('tapHint');
+        let gateOpened = false;
+
+        function requestFullscreenMode() {
+            const el = document.documentElement;
+            const request = el.requestFullscreen
+                || el.webkitRequestFullscreen
+                || el.mozRequestFullScreen
+                || el.msRequestFullscreen;
+            if (request) {
+                try {
+                    const result = request.call(el);
+                    if (result && result.catch) result.catch(() => {});
+                } catch (e) { /* fullscreen not available, ignore */ }
+            }
+        }
+
+        function openEnvelope() {
+            if (gateOpened) return;
+            gateOpened = true;
+
+            // must be called synchronously from the tap for browsers to allow it
+            requestFullscreenMode();
+            startMusic();
+
+            envelope.classList.add('open');
+            tapHint.style.opacity = '0';
+
+            // let the flap/letter animation play, then transform into the main page
+            setTimeout(() => {
+                envelopeGate.classList.add('gate-hidden');
+                mainContent.classList.add('revealed');
+                musicBtn.classList.add('show');
+
+                // lyrics start right as the page comes into view
+                beginLyrics();
+            }, 750);
+
+            // fully remove the gate from the flow once its fade-out finishes
+            setTimeout(() => {
+                envelopeGate.style.display = 'none';
+            }, 750 + 950);
+        }
+
+        envelope.addEventListener('click', openEnvelope);
+        envelope.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openEnvelope();
+            }
+        });
+
+        /* =============================================================
+           SURPRISE MODAL & HEART BURST
+           ============================================================= */
+        const surpriseModal = document.getElementById('surpriseModal');
+        const modalClose = document.getElementById('modalClose');
+
+        function spawnHeartBurst(originEl) {
+            const rect = originEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const hearts = ['💗', '💖', '💕', '♥', '✨'];
+
+            for (let i = 0; i < 14; i++) {
+                const h = document.createElement('span');
+                h.className = 'burst-heart';
+                h.textContent = hearts[i % hearts.length];
+                h.style.left = cx + 'px';
+                h.style.top = cy + 'px';
+                h.style.setProperty('--dx', (Math.random() - 0.5) * 220 + 'px');
+                h.style.setProperty('--dy', -(Math.random() * 160 + 60) + 'px');
+                document.body.appendChild(h);
+                setTimeout(() => h.remove(), 1650);
+            }
+        }
+
+        document.getElementById('surpriseBtn').addEventListener('click', function () {
+            spawnHeartBurst(this);
+            surpriseModal.classList.add('open');
+        });
+
+        modalClose.addEventListener('click', () => {
+            surpriseModal.classList.remove('open');
+        });
+
+        surpriseModal.addEventListener('click', (e) => {
+            if (e.target === surpriseModal) {
+                surpriseModal.classList.remove('open');
+            }
+        });
+
+        document.getElementById('replayBtn').addEventListener('click', replayLyrics);
+    </script>
+
+</body>
+</html>
